@@ -1,6 +1,7 @@
 > Crypto Data Pipeline
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ➞ Sobre
 
 Este projeto simula um cenário onde uma empresa precisa coletar dados de criptomoedas de uma API diariamente e armazená-los em um banco de dados para análise.
