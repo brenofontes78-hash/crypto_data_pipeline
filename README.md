@@ -1,6 +1,6 @@
 > Crypto Data Pipeline
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ➞ Sobre
 
 Este projeto simula um cenário onde uma empresa precisa coletar dados de criptomoedas de uma API diariamente e armazená-los em um banco de dados para análise.
@@ -19,7 +19,7 @@ O projeto utiliza uma automação simples através de um arquivo `.bat` para fac
 
 O objetivo é demonstrar, na prática, como um pipeline ETL pode automatizar a coleta de dados de uma API e disponibilizá-los de forma estruturada para análise.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ➞ Tecnologias
 
@@ -34,7 +34,7 @@ O objetivo é demonstrar, na prática, como um pipeline ETL pode automatizar a c
 - Git
 - GitHub
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ➞ Dashboard
 
@@ -52,7 +52,7 @@ O dashboard apresenta informações como:
 
 ![Dashboard de criptomoedas](dashboard/dashboard_preview.png)
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ➞ Como Executar
 
