@@ -1,28 +1,41 @@
-> Crypto Data Pipeline
+# Crypto Data Pipeline
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-➞ Sobre
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![Pandas 3.0](https://img.shields.io/badge/pandas-3.0-150458.svg)](https://pandas.pydata.org/)
 
 Pipeline ETL em Python que coleta preços de criptomoedas na API pública da CoinGecko, padroniza os dados com Pandas e grava cada coleta no PostgreSQL.
 
 O pipeline consulta Bitcoin, Ethereum e Solana em reais, seleciona as informações usadas na análise e registra o instante da coleta em UTC. As execuções formam uma série temporal pronta para consultas SQL e para o dashboard no Power BI.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## Sumário
 
-➞ Fluxo
+- [Arquitetura](#arquitetura)
+- [Estrutura do repositório](#estrutura-do-repositório)
+- [Modelo de dados](#modelo-de-dados)
+- [Regras de tratamento](#regras-de-tratamento)
+- [Stack](#stack)
+- [Como executar](#como-executar)
+- [Testes](#testes)
+- [Dashboard](#dashboard)
+- [Autor](#autor)
 
-1. **Extract** — requisição à API da CoinGecko com `User-Agent` próprio, timeout de 10 segundos e até 3 tentativas com espera exponencial entre elas.
-2. **Transform** — seleção das colunas, conversão numérica, descarte de linhas sem dados de mercado e registro do instante da coleta em UTC.
-3. **Load** — criação da tabela quando necessário e gravação com `ON CONFLICT`, usando `(moeda_id, data_extracao)` como chave primária.
+## Arquitetura
+
+```mermaid
+flowchart LR
+    A[API CoinGecko] --> B[Extract<br/>a_extract.py]
+    B --> C[Transform<br/>b_transform.py]
+    C --> D[Load<br/>c_load.py]
+    D --> E[(PostgreSQL<br/>precos_crypto)]
+    E --> F[SQL]
+    E --> G[Power BI]
+```
 
 Cada etapa fica em um módulo próprio dentro de `scripts/`. Os logs são gravados em `logs/pipeline.log` e no terminal. Uma falha é registrada com traceback e interrompe o processo com código de saída diferente de zero.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## Estrutura do repositório
 
-➞ Estrutura do repositório
-
-```
+```text
 crypto-data-pipeline/
 ├── dashboard/
 │   ├── dashboard_crypto.pbix
@@ -46,9 +59,7 @@ crypto-data-pipeline/
 └── requirements-dev.txt
 ```
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-➞ Modelo de dados
+## Modelo de dados
 
 Tabela `precos_crypto` no PostgreSQL:
 
@@ -65,9 +76,7 @@ Tabela `precos_crypto` no PostgreSQL:
 
 A chave primária é composta por `(moeda_id, data_extracao)`. O carregamento usa `ON CONFLICT ... DO UPDATE`, então repetir a carga da mesma coleta atualiza os valores em vez de duplicar linhas.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-➞ Regras de tratamento
+## Regras de tratamento
 
 - **Extração:** até 3 tentativas em caso de erro de rede ou resposta HTTP inválida, com espera de 2 e 4 segundos. Resposta vazia é tratada como erro.
 - **Colunas:** a resposta precisa conter `id`, `symbol`, `name`, `current_price`, `market_cap`, `total_volume` e `price_change_percentage_24h`. A ausência de qualquer uma interrompe o pipeline.
@@ -76,37 +85,38 @@ A chave primária é composta por `(moeda_id, data_extracao)`. O carregamento us
 - **Variação ausente:** preenchida com `0.0`.
 - **Data:** registrada com `datetime.now(UTC)` e gravada como `TIMESTAMPTZ`.
 - **Duplicatas:** a mesma moeda na mesma coleta aparece uma única vez.
+- **Carga:** a tabela é criada quando não existe e a gravação é idempotente por `(moeda_id, data_extracao)`.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Cada execução grava uma nova coleta de 3 moedas, com 8 colunas e nenhum valor nulo. Rodar o pipeline diariamente produz a série temporal usada pelo dashboard.
 
-➞ Tecnologias
+## Stack
 
-- Python
-- Pandas
-- Requests
-- SQLAlchemy
-- PostgreSQL
-- SQL
-- Power BI
-- python-dotenv
-- pytest
-- Git e GitHub
+| Tecnologia | Utilização |
+|---|---|
+| Python | Desenvolvimento do pipeline |
+| Requests | Consumo da API CoinGecko |
+| Pandas | Limpeza e padronização |
+| SQLAlchemy | Conexão e carga no PostgreSQL |
+| PostgreSQL | Persistência dos dados |
+| python-dotenv | Leitura das variáveis de ambiente |
+| pytest | Testes automatizados |
+| Power BI | Análise e visualização |
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+As versões estão fixadas em `requirements.txt` e `requirements-dev.txt`.
 
-➞ Como executar
+## Como executar
 
-Pré-requisitos: Python 3.12 ou superior e um banco PostgreSQL acessível.
+Pré-requisitos: Python 3.11 ou superior e um banco PostgreSQL acessível.
 
 Instale as dependências:
 
-```
+```bash
 pip install -r requirements.txt
 ```
 
 Copie `.env.example` para `.env` e preencha as variáveis de conexão:
 
-```
+```bash
 DB_USER=postgres
 DB_PASSWORD=sua_senha
 DB_HOST=localhost
@@ -116,7 +126,7 @@ DB_NAME=meubanco
 
 Execute o pipeline:
 
-```
+```bash
 python scripts/main.py
 ```
 
@@ -124,24 +134,20 @@ No Windows, `executar_pipeline.bat` executa o mesmo comando a partir da pasta do
 
 Cada execução grava uma nova coleta. Rodar o pipeline diariamente produz a série temporal usada pelo dashboard.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## Testes
 
-➞ Testes
-
-```
+```bash
 pip install -r requirements-dev.txt
 python -m pytest
 ```
 
 A suíte cobre a extração com retry, a validação da resposta, a transformação das colunas, o descarte de linhas inválidas, o fuso UTC, a gravação idempotente em banco, a validação das variáveis de ambiente e a propagação de falhas no `main`.
 
-```
+```text
 19 passed
 ```
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-➞ Dashboard
+## Dashboard
 
 Dashboard no Power BI construído sobre a tabela `precos_crypto`, com dados coletados ao longo de uma semana.
 
@@ -157,8 +163,6 @@ O painel apresenta:
 - Filtro por criptomoeda
 - Filtro por data
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## Autor
 
-➞ Autor
-
-Breno
+Breno Fontes
