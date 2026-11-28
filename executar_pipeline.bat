@@ -1,5 +1,5 @@
 @echo off
 
-cd /d D:\Usuario\Downloads\crypto_data_pipeline
+cd /d "%~dp0"
 
 python scripts\main.py

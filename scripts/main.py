@@ -1,60 +1,43 @@
-import os
-import time
 import logging
+import time
+from pathlib import Path
 
 from a_extract import extract_data
 from b_transform import transform_data
 from c_load import load_data
 
-
-os.makedirs("logs", exist_ok=True)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+LOGS_DIR = PROJECT_ROOT / "logs"
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
 
 logging.basicConfig(
-    filename="logs/pipeline.log",
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
-    encoding="utf-8"
+    handlers=[
+        logging.FileHandler(LOGS_DIR / "pipeline.log", encoding="utf-8"),
+        logging.StreamHandler(),
+    ],
 )
 
+logger = logging.getLogger(__name__)
 
-def main():
+
+def main() -> None:
 
     inicio = time.perf_counter()
 
     try:
-        logging.info("Iniciando execução do pipeline.")
+        logger.info("Iniciando pipeline de criptomoedas.")
 
-        logging.info("Iniciando etapa de extração.")
         data = extract_data()
-        logging.info(f"Extração concluída. Registros extraídos: {len(data)}")
-
-        logging.info("Iniciando etapa de transformação.")
         data = transform_data(data)
-        logging.info(
-            f"Transformação concluída. Registros para carregar: {len(data)}"
-        )
-
-        logging.info("Iniciando etapa de carregamento.")
         load_data(data)
-        logging.info(
-            f"Carregamento concluído. Registros carregados: {len(data)}"
-        )
 
-        tempo_total = time.perf_counter() - inicio
-
-        logging.info(
-            f"Pipeline executado com sucesso em {tempo_total:.2f} segundos."
-        )
-
-    except Exception as e:
-        tempo_total = time.perf_counter() - inicio
-
-        logging.exception(
-            f"Falha na execução do pipeline após "
-            f"{tempo_total:.2f} segundos: {e}"
-        )
-
+    except Exception:
+        logger.exception("Pipeline interrompido.")
         raise
+
+    logger.info(f"Pipeline concluído em {time.perf_counter() - inicio:.2f}s.")
 
 
 if __name__ == "__main__":
